@@ -1,33 +1,67 @@
-// BEi-CVS UI LIVE 브릿지 (개발용, Windows PC 브라우저)
-// 측정 모듈 → HiveMQ(wss:8884) → 이 페이지. 접속 정보는 이 PC의 localStorage에만 저장(저장소에 넣지 않음).
-// ponytail: 인터넷+클라우드 브로커 의존(개발 단계). 현장은 로컬 Mosquitto(Pi)로 host만 교체.
+// BEi-CVS UI LIVE 브릿지 (개발용, Windows PC 브라우저) — 목업 없이 연결된 모듈의 실데이터만 표시
+// 측정 모듈 → HiveMQ(wss:8884) → 이 페이지. 접속 정보는 이 PC 브라우저 localStorage에만 저장(저장소에 넣지 않음).
+// 컨트롤러(Pi) 역할 임시 대행: DETECT 중 vt 스트림에서 사이클별 최댓값 → 1·2번 제외 평균 = Vpeak, 이력은 이 브라우저에 저장.
+// ponytail: 클라우드 브로커·인터넷 의존(개발 단계). 현장은 로컬 Mosquitto(Pi)로 host만 교체. Level 경계는 임시 th.
 (function(){
- const KEY='beicvs_mqtt', OFFMS=15000, SEND=/^(POWERON|POWEROFF|DETECT_START|DETECT_STOP|REBOOT|SCHEDEN:|SCHED:|TIMERSET:|NAME:|SETTIME:)/;
+ const KEY='beicvs_mqtt', OFFMS=15000, MAXDEV=5,
+  SEND=/^(POWERON|POWEROFF|DETECT_START|DETECT_STOP|REBOOT|SCHEDEN:|SCHED:|TIMERSET:|NAME:|SETTIME:)/;
  let cli=null, cfg={}; try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+ devs.length=0; AL.length=0;   // 목업 제거 — 연결된 기기만
+ window.noDev=()=>'<div class=al1 style="padding:60px 0;text-align:center">'+(dash.lang=='ko'?'연결된 기기가 없습니다 (아래 LIVE에서 연결)':'No device connected')+'</div>';
+ render();
  const box=document.createElement('div');
  box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;background:#12203c;color:#dbe6ff;font:12px sans-serif;padding:8px;border-radius:8px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:620px';
  box.innerHTML='<b>LIVE</b><input id=lh placeholder="xxxx.s1.eu.hivemq.cloud" size=30><input id=lu placeholder=user size=10><input id=lp type=password placeholder=password size=10><button id=lc>Connect</button><span id=ls>끊김</span>';
  document.body.appendChild(box);
  const $$=id=>box.querySelector('#'+id), st=m=>$$('ls').textContent=m;
  $$('lh').value=cfg.h||'';$$('lu').value=cfg.u||'';$$('lp').value=cfg.p||'';
- const idx=hw=>{let i=devs.findIndex(d=>d.hw==hw);if(i<0){i=devs.findIndex(d=>!d.hw);if(i<0)return -1;devs[i].hw=hw;devs[i].buf=[]}return i};
+
+ const HK=hw=>'beicvs_h_'+hw;
+ function newDev(hw){if(devs.length>=MAXDEV)return -1;let s=[];try{s=JSON.parse(localStorage.getItem(HK(hw))||'[]')}catch(e){}
+  devs.push({id:'BEi-'+hw,hw,name:'BEi-'+hw,on:true,conn:'ok',err:false,pv:1,pu:'d',vdc:.7,start:'06:00',alert:0,s,buf:[],seen:Date.now()});return devs.length-1}
+ const idx=hw=>{const i=devs.findIndex(d=>d.hw==hw);return i<0?newDev(hw):i};
  const idle=()=>!S.modal&&!S.editing;
- const sig=d=>[d.conn,d.on,d.meas,d.name,d.err].join();
- function upd(i,p){const d=devs[i],o=sig(d);Object.assign(d,p);d.seen=Date.now();if(o!=sig(d)&&idle())render()}
+ const sig=d=>[d.conn,d.on,d.meas,d.name,d.err,d.s.length,d.pu,d.pv,d.start].join();
+ function upd(i,p){const d=devs[i],o=sig(d),was=d.conn;Object.assign(d,p);d.seen=Date.now();
+  if(was=='ok'&&d.conn=='offline')addAl(i,'off');
+  if(o!=sig(d)&&idle())render()}
+
+ // 사이클별 최댓값 → 1·2번 제외 평균(Vpeak) → 이력 저장·Level 변화 알림
+ function finish(i){const d=devs[i],r=d.run;d.run=null;
+  const pk=r.pk.slice(0,dash.cycles);
+  if(r.partial||pk.length<dash.cycles||pk.some(v=>v==null))return;   // 중간에 시작/중단/끊김 → 버림
+  const c=pk.slice(dash.excl),v=+(c.reduce((a,b)=>a+b,0)/c.length).toFixed(3),lb=last(d);
+  d.s.push(v);if(d.s.length>90)d.s.shift();d.lastm=isoDT();
+  try{localStorage.setItem(HK(d.hw),JSON.stringify(d.s))}catch(e){}
+  const la=level(v);if(lb!=null&&level(lb)!=la)addAl(i,'lvl',level(lb),la);
+  if(d.alert&&la>=d.alert)addAl(i,'warn',la,d.alert);
+  toast(d.name+': '+t('level')+' '+la)}
+ function track(i,j){const d=devs[i],now=Date.now();
+  if(j.mode=='DETECT'){
+   if(!d.run)d.run={t0:now,pk:[],partial:!d.had};
+   const c=Math.floor((now-d.run.t0)/1000*dash.freq/1000);
+   d.run.pk[c]=Math.max(d.run.pk[c]==null?-1e9:d.run.pk[c],j.vt);
+   return Math.min(c,dash.cycles)}
+  if(d.run)finish(i);
+  return j.mode=='TRANSITION'?0:null}
+
  function onMsg(topic,buf){let j;try{j=JSON.parse(buf.toString().replace(/:\s*-?(nan|inf|infinity)\b/gi,':null'))}catch(e){return}
   const hw=topic.split('/')[1],i=idx(hw);if(i<0)return;
-  const common={id:'BEi-'+hw,name:j.name||devs[i].name};
-  if(topic.endsWith('/status')){upd(i,Object.assign(common,{conn:j.online?'ok':'offline'}));return}
-  const b=devs[i].buf;b.push({v:j.vt,it:j.it});if(b.length>120)b.shift();
-  const busy=j.mode=='DETECT'||j.mode=='TRANSITION';
-  upd(i,Object.assign(common,{conn:'ok',on:!j.poweroff,meas:busy?0:null,err:false,fwv:j.fw,ip:j.ip}))}
+  const d=devs[i],name=j.name||d.name;
+  if(topic.endsWith('/status')){upd(i,{name,conn:j.online?'ok':'offline'});return}
+  d.buf.push({v:j.vt,it:j.it});if(d.buf.length>120)d.buf.shift();
+  const meas=track(i,j);d.had=true;
+  const p={name,conn:'ok',on:!j.poweroff,meas,err:false,fwv:j.fw,ip:j.ip};
+  if(j.sched_en==1){p.pu='d';p.pv=1;const m=/(\d{2})(\d{2})=D/.exec(j.sched||'');if(m)p.start=m[1]+':'+m[2]}
+  else if(j.sched_en==0&&(j.timer_on||j.timer_off)){p.pu='h';p.pv=Math.max(1,Math.round((j.timer_on+j.timer_off)/60))}
+  upd(i,p)}
+
  window.liveSend=(i,c)=>{const d=devs[i];if(!cli||!cli.connected||!d||!d.hw||!SEND.test(c))return;cli.publish('proxi/'+d.hw+'/cmd',c)};
- setInterval(()=>{let ch=0;devs.forEach(d=>{if(d.hw&&d.conn=='ok'&&Date.now()-d.seen>OFFMS){d.conn='offline';ch=1}});if(ch&&idle())render()},3000);
+ setInterval(()=>{let ch=0;devs.forEach((d,i)=>{if(d.conn=='ok'&&Date.now()-d.seen>OFFMS){d.conn='offline';d.run=null;d.meas=null;addAl(i,'off');ch=1}});if(ch&&idle())render()},3000);
  $$('lc').onclick=()=>{
   cfg={h:$$('lh').value.trim(),u:$$('lu').value,p:$$('lp').value};
   try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}
   if(cli)cli.end(true);
-  AL.length=0;devs.forEach(d=>{if(!d.hw){d.conn='offline';d.on=false;d.err=false}});render();
   st('연결 중…');
   cli=mqtt.connect('wss://'+cfg.h+':8884/mqtt',{username:cfg.u,password:cfg.p,clientId:'beicvs-ui-'+Math.random().toString(16).slice(2,8),reconnectPeriod:5000});
   cli.on('connect',()=>{st('연결됨 (모듈 대기)');cli.subscribe(['proxi/+/data','proxi/+/status'])});
