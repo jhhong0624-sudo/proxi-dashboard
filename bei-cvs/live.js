@@ -19,7 +19,8 @@
 
  const HK=hw=>'beicvs_h_'+hw;
  function newDev(hw){if(devs.length>=MAXDEV)return -1;let s=[];try{s=JSON.parse(localStorage.getItem(HK(hw))||'[]')}catch(e){}
-  devs.push({id:'BEi-'+hw,hw,name:'BEi-'+hw,on:true,conn:'ok',err:false,pv:1,pu:'d',vdc:.7,start:'06:00',alert:0,s,buf:[],seen:Date.now()});return devs.length-1}
+  let logs=[];try{logs=JSON.parse(localStorage.getItem('beicvs_log_'+hw)||'[]')}catch(e){}
+  devs.push({id:'BEi-'+hw,hw,name:'BEi-'+hw,on:true,conn:'ok',err:false,pv:1,pu:'d',vdc:.7,start:'06:00',alert:0,s,logs,buf:[],seen:Date.now()});return devs.length-1}
  const idx=hw=>{const i=devs.findIndex(d=>d.hw==hw);return i<0?newDev(hw):i};
  const idle=()=>!S.modal&&!S.editing;
  const sig=d=>[d.conn,d.on,d.meas,d.name,d.err,d.s.length,d.pu,d.pv,d.start].join();
@@ -28,10 +29,16 @@
   if(o!=sig(d)&&idle())render()}
 
  // 사이클별 최댓값 → 1·2번 제외 평균(Vpeak) → 이력 저장·Level 변화 알림
- function finish(i){const d=devs[i],r=d.run;d.run=null;
+ // 사이클 수만큼 끝나면 즉시 확정(수동 시작은 기기가 계속 도므로 정지를 기다리지 않음). 우리가 시작한 측정이면 DETECT_STOP도 보냄.
+ function finish(i){const d=devs[i],r=d.run;d.run=null;d.fin=true;
   const cy=d.cyc||dash.cycles,pk=r.pk.slice(0,cy);
+  if(d.mine){d.mine=false;pub(d,'DETECT_STOP')}
   if(r.partial||pk.length<cy||pk.some(v=>v==null))return;   // 중간에 시작/중단/끊김 → 버림
   const c=pk.slice(dash.excl),v=+(c.reduce((a,b)=>a+b,0)/c.length).toFixed(3),lb=last(d);
+  // 원시 로그(vt/it 1 Hz, MQTT로 받은 값) — 이 PC 브라우저에 저장, 로그 탭에서 CSV로 내려받기
+  const ts=isoDT(null,true),nm=d.id+'_'+ts.replace(/[-: ]/g,'').replace(/^(\d{8})/,'$1_')+'.csv';
+  d.logs=d.logs||[];d.logs.unshift({name:nm,date:ts,csv:'time_s,vt,it\n'+r.raw.map(x=>x.join(',')).join('\n')+'\n'});if(d.logs.length>60)d.logs.pop();
+  try{localStorage.setItem('beicvs_log_'+d.hw,JSON.stringify(d.logs))}catch(e){}
   d.s.push(v);if(d.s.length>90)d.s.shift();d.lastm=isoDT();
   try{localStorage.setItem(HK(d.hw),JSON.stringify(d.s))}catch(e){}
   const la=level(v);if(lb!=null&&level(lb)!=la)addAl(i,'lvl',level(lb),la);
@@ -39,12 +46,19 @@
   toast(d.name+': '+t('level')+' '+la)}
  function track(i,j){const d=devs[i],now=Date.now();
   if(j.mode=='DETECT'){
-   if(!d.run)d.run={t0:now,pk:[],partial:!d.had};
-   const c=Math.floor((now-d.run.t0)/1000*dash.freq/1000);
-   d.run.pk[c]=Math.max(d.run.pk[c]==null?-1e9:d.run.pk[c],j.vt);
-   return Math.min(c,d.cyc||dash.cycles)}
+   const cy=d.cyc||dash.cycles;
+   if(d.fin)return cy;   // 이번 측정은 이미 확정(기기가 아직 도는 중)
+   if(!d.run)d.run={t0:now,pk:[],raw:[],partial:!d.had};
+   const el=(now-d.run.t0)/1000,c=Math.floor(el*dash.freq/1000);
+   d.run.pk[c]=Math.max(d.run.pk[c]==null?-1e9:d.run.pk[c],j.vt);d.run.raw.push([el.toFixed(1),j.vt,j.it]);
+   if(c>=cy){finish(i);return cy}
+   return c}
+  d.fin=false;
   if(d.run)finish(i);
   return j.mode=='TRANSITION'?0:null}
+ window.liveDl=()=>{const d=devs[S.logDev];if(!d||!S.sel.size)return toast(t('nosel'));
+  (d.logs||[]).filter(l=>S.sel.has(l.name)).forEach(l=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([l.csv],{type:'text/csv'}));a.download=l.name;a.click()});
+  S.sel.clear();render()};
 
  let nMsg=0,lastErr='';
  function onMsg(topic,buf){nMsg++;try{onMsg0(topic,buf)}catch(e){lastErr=e.message;console.error(e)}}
@@ -67,6 +81,7 @@
 setInterval(()=>{if(cli&&cli.connected)st('연결됨 · 수신 '+nMsg+'건 · 기기 '+devs.length+'대'+(lastErr?' · 오류: '+lastErr:''))},2000);
  window.liveSend=(i,c)=>{const d=devs[i];if(!d||!d.hw)return;
   if(c=='POWERON'||c=='POWEROFF')return liveCfg(i);   // UI의 ON/OFF = 예약 측정 사용 여부
+  if(c=='DETECT_START')d.mine=true;   // 대시보드가 시작한 측정 → 사이클 수만큼 돌면 자동 정지
   if(SEND.test(c))pub(d,c)};
  setInterval(()=>{let ch=0;devs.forEach((d,i)=>{if(d.conn=='ok'&&Date.now()-d.seen>OFFMS){d.conn='offline';d.run=null;d.meas=null;addAl(i,'off');ch=1}});if(ch&&idle())render()},3000);
  $$('lc').onclick=()=>{
