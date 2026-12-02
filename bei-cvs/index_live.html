@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BEi-CVS UI Prototype V1</title>
+<style>
+@font-face{font-family:"NotoKR";font-weight:400;src:local("Noto Sans KR"),url(assets/fonts/NotoSansKR-Regular.ttf)}
+@font-face{font-family:"NotoKR";font-weight:700;src:local("Noto Sans KR Bold"),url(assets/fonts/NotoSansKR-Bold.ttf)}
+:root{--bg:#0e2145;--panel:#15305f;--card:#1b3a70;--line:#2f4f8a;--tx:#eef3fb;--mut:#a9bbdc;--pri:#3f86e6;--in:#0b1a38}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#060f22;color:var(--tx);font:19px/1.4 "NotoKR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+#frame{position:absolute;left:50%;top:50%;width:1280px;height:720px;border:12px solid #030814;border-radius:22px;background:var(--bg);overflow:hidden;transform-origin:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#app{height:100%;display:flex;flex-direction:column}
+#cap{position:absolute;left:12px;bottom:6px;font-size:12px;color:#5d739c}
+.hd{background:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 24px;height:64px;flex:none}
+.hl{display:flex;align-items:center;gap:14px}.hl img{height:46px}.hl img+img{height:28px}.pl{height:48px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;padding:10px 16px 0;flex:none}
+.tabs{display:flex;gap:4px}
+.tab{min-height:56px;padding:0 30px;border:0;border-radius:10px 10px 0 0;background:var(--panel);color:var(--mut);font-size:20px;font-weight:700;cursor:pointer}
+.tab.on{background:var(--pri);color:#fff}
+.icb{width:56px;height:56px;margin-bottom:2px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--tx);font-size:32px;line-height:1;cursor:pointer}
+.panel{flex:1;min-height:0;margin:0 16px 16px;background:var(--panel);border-radius:0 12px 12px 12px;padding:16px;display:flex;flex-direction:column;overflow:hidden}
+.btn{min-height:52px;padding:0 18px;border:2px solid var(--pri);background:var(--pri);color:#fff;border-radius:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:transparent;color:#fff;border-color:#6f9bdc}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.gear{font-size:32px;padding:0;line-height:1}
+.dvl{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.rg{display:grid;grid-template-columns:48px minmax(200px,1fr) 80px 150px 100px 190px 220px 64px;gap:12px;align-items:center;padding:11px 12px;border:1px solid transparent}
+.rh{color:#fff;font-size:18px;font-weight:700;background:#2a5199;border-radius:10px;padding:10px 12px;margin-bottom:8px;border:0}
+.row{background:var(--card);border-color:var(--line);border-radius:12px;margin-bottom:6px}
+.ac{display:flex;gap:8px}.ac .btn{min-height:50px;padding:0 12px;font-size:18px;white-space:nowrap}
+.ico{width:48px;height:48px;border-radius:10px;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px}
+.nm b{font-size:23px}.nm small{display:block;color:var(--mut);font-size:15px;line-height:1.3}.nm .pd{color:#d6e4ff;font-size:16px}
+.nm input{width:80%;min-height:36px;padding:0 8px;background:var(--in);border:1px solid var(--line);border-radius:6px;font-size:20px;font-weight:700}
+.ib{border:0;background:none;font-size:20px;cursor:pointer;color:#8fb8f5;min-width:36px;min-height:36px}
+.st{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px}.st i{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none}
+.st i.pulse{animation:pl 1s infinite}@keyframes pl{50%{opacity:.25}}
+.lv{color:#fff;text-align:center;padding:10px 0;border-radius:8px;font-weight:700;font-size:20px}
+.sc2{font-weight:700}.sc2 div{white-space:nowrap}.mu{color:var(--mut);font-weight:400;font-size:15px;display:inline-block;min-width:3em}
+.rh span:nth-child(3){text-align:center}.sw{justify-self:center;position:relative;width:64px;height:36px;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#5b6f94;border-radius:18px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:30px;height:30px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:#2e9e5b}.sw input:checked+span:before{transform:translateX(28px)}
+.sw input:disabled+span{opacity:.4;cursor:default}
+.bar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px;flex:none}
+.seg{min-height:46px;padding:0 18px;border:2px solid var(--line);border-radius:8px;background:var(--card);font-weight:700;cursor:pointer}
+.seg.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start;padding-right:4px}
+.gc{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.gc.hl{outline:3px solid var(--pri)}
+.gh{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.lvbox{color:#fff;border-radius:8px;padding:6px 14px;display:flex;align-items:baseline;gap:8px;font-weight:700}.lvbox b{font-size:28px}
+.n{font-weight:700;font-size:20px}
+.gc svg{width:100%;height:auto;display:block}
+.logw{flex:1;min-height:0;display:flex}
+.dl{width:230px;border:1px solid var(--line);border-radius:10px;margin-right:12px;overflow:auto;background:var(--card)}
+.dl button{display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;font-weight:700;cursor:pointer}
+.dl button.on{background:var(--pri);color:#fff}.dl small{display:block;color:var(--mut);font-weight:400;font-size:14px}.dl button.on small{color:#dbe8ff}
+.lr{flex:1;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.tb{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+.tb input[type=text]{flex:1;min-height:48px;padding:0 12px;background:var(--in);border:1px solid var(--line);border-radius:8px}
+.sc{flex:1;min-height:0;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:17px}
+th{cursor:pointer;user-select:none;background:#244781;position:sticky;top:0}
+td input,th input{width:24px;height:24px}
+.ov{position:absolute;inset:0;background:rgba(3,8,20,.7);display:grid;place-items:center;z-index:5}
+.md{background:var(--panel);border:2px solid var(--line);border-radius:14px;width:580px;max-width:94%;max-height:94%;overflow:auto;padding:22px}
+.md.w{width:860px}
+.md h3{margin:0 0 12px;font-size:23px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.f select,.f input[type=text],.f input[type=datetime-local],.f input[type=time],.f input[type=number],.f input[type=password]{min-height:46px;padding:0 10px;background:var(--in);border:1px solid var(--line);border-radius:8px;width:200px}
+.f input:disabled{opacity:.45}.f input[type=datetime-local]{width:250px}.f input[type=range]{min-height:30px;padding:0;accent-color:#3f86e6}.f .tv{color:var(--mut);font-size:17px}
+.ft{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#0e2145;font-weight:700;padding:12px 22px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+.note{color:var(--mut);font-size:14px;margin-top:8px}
+.tr{display:flex;align-items:center;gap:10px}
+.sum{display:flex;gap:18px;font-size:17px;margin-right:8px}
+.who{font-weight:700;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:6px 14px}
+.lk{flex:1;display:flex;gap:30px;padding:30px 40px;min-height:0}
+.lkl{flex:1;display:flex;flex-direction:column;justify-content:center}
+.clk{font-size:96px;font-weight:700;line-height:1}.dt{font-size:24px;color:var(--mut);margin:6px 0 24px}
+.lka{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 18px;max-width:540px}
+.lkrow{display:flex;justify-content:space-between;gap:18px;padding:10px 0;border-bottom:1px solid var(--line);font-size:20px}.lkrow:last-child{border:0}
+.lkr{width:400px;display:flex;flex-direction:column;gap:12px}
+.who2{display:flex;gap:10px}.who2 .btn{flex:1}
+.dots{display:flex;justify-content:center;gap:14px;height:28px;align-items:center}.dots i{width:20px;height:20px;border-radius:50%;border:2px solid var(--mut)}.dots i.f{background:#fff;border-color:#fff}
+.msg{text-align:center;color:var(--mut);min-height:26px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{height:68px;font-size:28px;font-weight:700;background:var(--card);border:2px solid var(--line);border-radius:12px;cursor:pointer}.key:disabled{opacity:.35;cursor:default}
+.lkid{min-height:56px;padding:0 14px;background:var(--in);border:2px solid var(--line);border-radius:10px;font-size:22px;font-weight:700;color:var(--tx)}
+.nm .id{color:var(--mut);font-size:15px;margin-left:4px}
+.rh span:nth-child(4),.row>.st{padding-left:8px}
+.mg{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.mc{min-height:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;overflow:hidden}
+.mh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:19px;margin-bottom:6px;flex:none;cursor:pointer}.mh small{color:var(--mut);font-weight:400;font-size:14px}
+.mr{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:17px;cursor:pointer}.mr:last-child{border:0}
+.mr .ico{width:30px;height:30px;font-size:16px;border-radius:8px}.mr .nn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.mr .st{font-size:16px;min-width:96px}.mr .lv{padding:2px 0;width:84px;font-size:16px}
+.mc svg{width:100%;flex:1;min-height:0}
+.al1{font-size:15px;color:var(--mut);white-space:nowrap}.mr .al2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.cs{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;font-size:16px;flex:1;align-content:start}.cs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:2px 0}.cs span{color:var(--mut)}
+.mcb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:2px;flex:none}.mcb .btn{min-height:44px;font-size:17px}
+.lgd{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut);flex:none}.lgd i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.hd.tap .hl{cursor:pointer;-webkit-user-select:none;user-select:none}
+.mst{font-size:13px;color:#ffd166;text-align:center;min-height:18px}
+.man h4{margin:12px 0 4px;font-size:19px}.man p{margin:0;color:var(--tx);font-size:16px;line-height:1.5}
+.icb{display:inline-grid;place-items:center;padding:0}.icb svg{width:36px;height:36px}.btn.gear svg{width:36px;height:36px}
+.md.dm{width:550px;display:flex;flex-direction:column;overflow:hidden;padding:18px 22px}.dm h3{margin:0 0 4px}.dm .bd{overflow:auto;flex:1;min-height:0;padding-right:8px}
+.sh{margin:14px 0 2px;font-size:15px;font-weight:700;color:#8fb8f5;letter-spacing:.06em;border-bottom:2px solid var(--line);padding-bottom:4px}
+.g{display:grid;grid-template-columns:190px 260px;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.gc2{display:flex;gap:8px;align-items:center;justify-content:flex-start;min-width:0}
+.gc2 select,.gc2 input[type=text],.gc2 input[type=datetime-local],.gc2 input[type=range]{flex:1;min-width:0;width:100%;min-height:46px;padding:0 10px;background:var(--in);border:1px solid var(--line);border-radius:8px}
+.gc2 input[type=range]{padding:0;min-height:30px;border:0;background:none;accent-color:#3f86e6}
+.gc2 .tv{color:var(--tx);font-size:18px}
+.gc2 .btn{min-height:46px;padding:0 12px}.gc2 input[type=datetime-local]{font-size:15px;padding:0 6px}#tset+.btn{flex:none;padding:0 14px}.gc2 #tset{font-size:16px;padding:0 8px}.gc2 .btn.fw{flex:1}
+.dm .ft{margin-top:10px;flex:none}
+.lvb{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.lvro{display:flex;gap:24px;font-size:20px;margin:6px 0}.lvro b{font-size:26px}
+</style></head><body><div id="frame"><div id="app"></div><div id="toast"></div></div><div id="cap">BEi-CVS UI prototype V1 LIVE — 연결된 기기는 실데이터(상태·vt/it), 그 외 목업</div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L={ko:{device:'기기',graph:'그래프',log:'로그',alerts:'알림 내역',setting:'설정',level:'Level',st_run:'동작중',st_standby:'대기',st_err:'오류',st_offline:'오프라인',
+edit:'이름 수정',last:'마지막',next:'다음',status:'상태',sum_ok:'정상',sum_warn:'경고',sum_err:'오류',sum_off:'오프라인',lock:'잠금',login:'계정명과 PIN을 입력하세요',wrongpin:'계정명 또는 PIN이 틀렸습니다',tryafter:'{s}초 후 다시 시도하세요',allok:'모든 기기 정상',lockmin:'자동 잠금 시간',min:'분',never:'사용 안 함',userlogin:'USER 로그인 사용',acc:'계정명',userOff:'USER 로그인이 꺼져 있습니다',pinrule:'4~6자리 숫자',saved:'저장되었습니다',act:'동작',sched:'측정 일정',d7:'7일',d30:'30일',d90:'90일',filter:'파일명 검색',name:'파일명',date:'일자',size:'크기',usbmove:'USB로 이동',
+nousb:'USB가 감지되지 않았습니다',nosel:'이동할 파일을 선택하세요',copied:'개 파일을 복사했습니다 →',devset:'기기 설정',period:'측정 주기',start:'측정 시작 시각',
+alert:'경고 표시 Level',alertoff:'사용 안 함',alertor:'이상',measnow:'측정',dash:'대시보드 설정',lang:'언어',time:'시간',
+wifi:'WiFi',usbstat:'USB 메모리',detected:'삽입됨',none:'없음',svc:'서비스 모드',pinq:'PIN을 입력하세요',wrong:'PIN이 틀립니다',close:'닫기',cycles:'측정 사이클 수',
+excl:'제외 사이클 수(앞에서부터)',th:'Level 경계 Vpeak (V) — 임시값, 알고리즘으로 대체 예정',ver:'펌웨어',id:'제품 ID',conn:'연결됨',u_d:'일',u_h:'시간',st_meas:'측정중',dur:'측정 시간',cycsec:'1사이클 주파수(mHz)',fwupd:'펌웨어 업데이트',nofwusb:'USB에서 펌웨어 파일을 찾을 수 없습니다 (USB 필요)',fwreq:'펌웨어 업데이트 요청',tsync:'기기 시간 동기화',reboot:'재부팅',cmds:'명령 기록 (→ 기기 cmd 토픽)',
+mockusb:'USB 상태(프로토타입 시험용)',svcnote:'고객 화면에는 보이지 않는 항목입니다.',avg:'평균 대상',
+all:'전체',adev:'기기',atype:'구분',acontent:'내용',noal:'알림이 없습니다',al_lvl:'Level 변경',al_warn:'경고',al_err:'오류',al_off:'통신 끊김',m_off:'기기 응답이 없습니다',m_err:'측정 중 오류가 발생했습니다',main:'메인',accts:'계정 관리',acctlist:'등록된 계정',role:'권한',add:'추가',del:'삭제',pinchg:'PIN 변경',newid:'새 계정명',newpin:'PIN',idrule:'계정명은 영문·숫자·_- 2~16자',idexists:'이미 있는 계정명입니다',lastadmin:'ADMIN은 최소 1개가 필요합니다',self:'현재 로그인 중인 계정은 삭제할 수 없습니다',added:'계정을 추가했습니다',deleted:'삭제했습니다',settime:'시간 설정',apply:'적용',tz:'시간대',bright:'화면 밝기',sound:'알림음',keep:'로그 보관 기간',unlim:'무제한',fw:'펌웨어',meassum:'측정 설정',autolock:'자동 잠금',curtime:'현재 시간',timeset:'시간을 설정했습니다',cyc:'회',avgof:'평균',view:'계정 보기',sec_gen:'일반',sec_sec:'보안',sec_time:'시간',sec_sys:'저장·상태',sec_master:'마스터 전용',live:'실시간 그래프',open:'열기',pause:'일시정지',resume:'재개',livenote:'모듈 data의 vt·it 1초 주기 (목업 데이터)',ctrl:'컨트롤러 상태',manual:'설명서',recent:'최근 알림',mods:'연결 모듈',temp:'CPU 온도',disk:'저장공간',uptime:'가동 시간',clock:'시계(RTC)',usbs:'USB 메모리',netn:'네트워크',net:'로컬 전용 (인터넷 없음)',ctrlok:'정상',used:'사용',days:'일',master:'마스터 로그인',masterpin:'마스터 PIN을 입력하세요',nolast:'최근 30일 · 측정 결과(Vpeak)',m1t:'기본 사용',m1:'기기 탭에서 각 기기의 ON/OFF와 측정 주기를 확인합니다. 측정은 설정한 주기로 자동 실행되며, [측정] 버튼으로 바로 실행할 수도 있습니다.',m2t:'Level 의미',m2:'Level 1(초록)은 양호, 숫자가 클수록 오염(파울링)이 진행된 상태입니다. 그래프 탭에서 추이를 확인합니다.',m3t:'로그 내보내기',m3:'로그 탭에서 기기를 고르고 파일을 선택한 뒤 [USB로 이동]을 누르면 USB의 BEi-XXXXXX 폴더에 복사됩니다.',m4t:'문제 해결',m4:'오프라인 표시: 기기 전원·WiFi를 확인하세요. 오류 표시: 기기를 재부팅해도 계속되면 서비스 담당자에게 문의하세요.'},
+en:{device:'Device',graph:'Graph',log:'Log',alerts:'Alerts',setting:'Settings',level:'Level',st_run:'Running',st_standby:'Standby',st_err:'Error',st_offline:'Offline',
+edit:'Rename',last:'Last',next:'Next',status:'Status',sum_ok:'Normal',sum_warn:'Warning',sum_err:'Error',sum_off:'Offline',lock:'Lock',login:'Enter account name and PIN',wrongpin:'Wrong account name or PIN',tryafter:'Try again in {s} s',allok:'All devices normal',lockmin:'Auto-lock time',min:' min',never:'Off',userlogin:'Enable USER login',acc:'Account name',userOff:'USER login is disabled',pinrule:'4–6 digits',saved:'Saved',act:'Actions',sched:'Schedule',d7:'7 d',d30:'30 d',d90:'90 d',filter:'Search file name',name:'File name',date:'Date',size:'Size',usbmove:'Copy to USB',
+nousb:'No USB detected',nosel:'Select files to copy',copied:' file(s) copied →',devset:'Device settings',period:'Interval',start:'Start time',
+alert:'Warn at Level',alertoff:'Off',alertor:'or higher',measnow:'Measure',dash:'Dashboard settings',lang:'Language',time:'Time',
+wifi:'WiFi',usbstat:'USB drive',detected:'Inserted',none:'None',svc:'Service mode',pinq:'Enter PIN',wrong:'Wrong PIN',close:'Close',cycles:'Cycles per measurement',
+excl:'Excluded cycles (from first)',th:'Level boundaries, Vpeak (V) — placeholder, to be replaced by algorithm',ver:'Firmware',id:'Product ID',conn:'Connected',u_d:'day(s)',u_h:'hour(s)',st_meas:'Measuring',dur:'Measurement time',cycsec:'Cycle frequency (mHz)',fwupd:'Firmware update',nofwusb:'No firmware file: USB drive required',fwreq:'Firmware update requested',tsync:'Sync device time',reboot:'Reboot',cmds:'Command log (→ device cmd topic)',
+mockusb:'USB state (prototype test)',svcnote:'Not shown to customers.',avg:'Averaged',
+all:'All',adev:'Device',atype:'Type',acontent:'Details',noal:'No alerts',al_lvl:'Level change',al_warn:'Warning',al_err:'Error',al_off:'Disconnected',m_off:'Device is not responding',m_err:'An error occurred during measurement',main:'Main',accts:'Accounts',acctlist:'Registered accounts',role:'Role',add:'Add',del:'Delete',pinchg:'Change PIN',newid:'New account name',newpin:'PIN',idrule:'Account name: letters, digits, _- (2–16)',idexists:'Account name already exists',lastadmin:'At least one ADMIN is required',self:'Cannot delete the signed-in account',added:'Account added',deleted:'Deleted',settime:'Set time',apply:'Apply',tz:'Time zone',bright:'Brightness',sound:'Alert sound',keep:'Log retention',unlim:'Unlimited',fw:'Firmware',meassum:'Measurement',autolock:'Auto-lock',curtime:'Current time',timeset:'Time updated',cyc:' cycles',avgof:'avg of',view:'View accounts',sec_gen:'General',sec_sec:'Security',sec_time:'Time',sec_sys:'Storage & status',sec_master:'Master only',live:'Live graph',open:'Open',pause:'Pause',resume:'Resume',livenote:'vt / it at 1 s from module data (mock)',ctrl:'Controller status',manual:'Manual',recent:'Recent alerts',mods:'Connected modules',temp:'CPU temp',disk:'Storage',uptime:'Uptime',clock:'Clock (RTC)',usbs:'USB drive',netn:'Network',net:'Local only (no internet)',ctrlok:'Normal',used:'used',days:'d',master:'Master login',masterpin:'Enter master PIN',nolast:'Last 30 days · measured Vpeak',m1t:'Basic use',m1:'Check each device ON/OFF and interval on the Device tab. Measurements run automatically on the set interval; use the [Measure] button to run one now.',m2t:'What Level means',m2:'Level 1 (green) is good; a higher number means more fouling. Check the trend on the Graph tab.',m3t:'Exporting logs',m3:'On the Log tab choose a device, select files and press [Copy to USB]; they are copied to the BEi-XXXXXX folder on the USB drive.',m4t:'Troubleshooting',m4:'Offline: check device power and WiFi. Error: if it persists after a reboot, contact service.'}};
+const ST={meas:'#2e9e5b',run:'#2e9e5b',standby:'#f2b01e',err:'#e5534b',offline:'#9aa5ad'}, LC=['#2e9e5b','#8bc34a','#f2b01e','#f07a22','#e5534b'], AC={lvl:'#4aa3ff',warn:'#f07a22',err:'#e5534b',off:'#9aa5ad'};
+const GEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const GI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>';
+// ---- mock data (deterministic) ----
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const P=[[.5,.006],[.7,.008],[.4,.002],[.9,.010],[1.0,.008]];
+const z2=v=>String(v).padStart(2,'0');
+const day=n=>{const d=nowD();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate())};
+const devs=P.map((p,i)=>({id:'BEi-00000'+(i+1),name:(i+1)+'번기기',on:i!=2,conn:i==3?'offline':'ok',err:i==4,pv:1,pu:'d',vdc:0.7,start:'06:00',alert:0,
+ s:Array.from({length:90},(_,k)=>+(p[0]+p[1]*k+(rnd()-.5)*.08).toFixed(3))}));
+const dash={lang:'ko',cycles:5,excl:2,dur:10,lockMin:5,userOn:true,freq:50,accts:[{id:'ADMIN',role:'admin',pin:'111111'},{id:'USER',role:'user',pin:'222222'}],bright:100,sound:true,keep:365,th:[0.8,1.2,1.6,2.0]};
+try{const v=JSON.parse(localStorage.getItem('beicvs_live')||'null');if(v){Object.assign(dash,v.dash);v.devs.forEach((o,i)=>Object.assign(devs[i],o))}}catch(e){}
+const save=()=>{try{localStorage.setItem('beicvs_live',JSON.stringify({dash,devs:devs.map(({name,on,pv,pu,start,alert})=>({name,on,pv,pu,start,alert}))}))}catch(e){}};
+const DEV_SKIP_LOCK=true; // 개발 중 잠금 제외: 시작 시 MASTER(PROXI) 로그인(서비스 모드 접근용), 자동 잠금 끔 (잠금 화면을 다시 쓰려면 false)
+const nowD=()=>{const n=new Date(Date.now()+(dash.timeOff||0));return new Date(n.getTime()+(tzMin()+n.getTimezoneOffset())*60000)};
+const tzMin=()=>dash.tz!=null?dash.tz:-new Date().getTimezoneOffset();
+const isoDT=(d,sec)=>{d=d||nowD();return d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate())+' '+z2(d.getHours())+':'+z2(d.getMinutes())+(sec?':'+z2(d.getSeconds()):'')};
+const tzStr=()=>{const m=tzMin(),a=Math.abs(m);return 'UTC'+(m<0?'-':'+')+z2(Math.floor(a/60))+':'+z2(a%60)};
+const applyBr=()=>{const f=$('#frame');f&&(f.style.filter='brightness('+(dash.bright||100)+'%)')};
+const S={live:{i:0,t:Math.floor(Date.now()/1000)%100000,pause:false},nacc:{id:'',role:'user',pin:''},tab:'main',hl:null,range:30,logDev:0,alDev:-1,sort:{k:'date',dir:-1},filter:'',sel:new Set(),modal:null,editing:null,usb:true,cmds:[],auth:DEV_SKIP_LOCK?'admin':null,uid:DEV_SKIP_LOCK?'PROXI':null,master:DEV_SKIP_LOCK,lk:{id:'',pin:'',fails:0,until:0,err:0}};
+const t=k=>L[dash.lang][k]||k, last=d=>d.s[d.s.length-1], level=v=>1+dash.th.filter(x=>v>=x).length;
+const status=d=>d.conn=='offline'?'offline':d.err?'err':d.meas!=null?'meas':d.on?'run':'standby';
+const files=d=>Array.from({length:30},(_,k)=>({name:d.id+'_'+day(k)+'.csv',date:day(k)+' '+d.start,size:Math.round(1100+((k*37+d.id.charCodeAt(7)*13)%13)*95)}));
+// ---- alerts (mock + live) ----
+const AL=[];
+(function(){devs.forEach((d,i)=>{let m=level(d.s[0]);for(let k=1;k<d.s.length;k++){const b=level(d.s[k]);if(b>m){AL.push({t:day(89-k)+' '+d.start,i,type:'lvl',a:m,b});m=b}}});
+ AL.push({t:day(1)+' 13:20',i:3,type:'off'},{t:day(0)+' 03:10',i:4,type:'err'})})();
+const nowS=()=>isoDT();
+const addAl=(i,type,a,b)=>AL.push({t:nowS(),i,type,a,b});
+const alMsg=e=>e.type=='lvl'?`Level ${e.a} → ${e.b}`:e.type=='warn'?(dash.lang=='ko'?`Level ${e.a} 도달 (설정 ${e.b} 이상)`:`Reached Level ${e.a} (limit ${e.b})`):e.type=='off'?t('m_off'):t('m_err');
+// ---- render ----
+const adm=()=>S.auth=='admin';
+const HD='<div class=hd><div class=hl><img src="assets/seesea_icon.png" alt=""><img src="assets/seesea_logo.webp" alt="SEE SEA"></div><img class=pl src="assets/proxi_logo.png" alt="PROXI HEALTHCARE"></div>';
+const cls=d=>d.conn=='offline'?'off':d.err?'err':(d.alert&&level(last(d))>=d.alert)?'warn':'ok', SC={ok:'#2e9e5b',warn:'#f07a22',err:'#e5534b',off:'#9aa5ad'};
+const sumHtml=()=>{const c={ok:0,warn:0,err:0,off:0};devs.forEach(d=>c[cls(d)]++);return '<div class=sum>'+['ok','warn','err','off'].map(k=>`<span class=st><i style="background:${SC[k]}"></i>${t('sum_'+k)} ${c[k]}</span>`).join('')+'</div>'};
+function render(){
+ applyBr();
+ if(S.auth==null){$('#app').innerHTML=lockHtml();return}
+ $('#app').innerHTML=HD+`<div class=top><div class=tabs>${['main','device','graph','log','alerts'].map(k=>`<button class="tab ${S.tab==k?'on':''}" onclick="S.tab='${k}';render()">${t(k)}</button>`).join('')}</div>
+ <div class=tr>${sumHtml()}<span class=who>${S.master?'MASTER':esc(S.uid||S.auth.toUpperCase())}</span><button class=icb title="${t('lock')}" onclick="lock()">🔒</button>${adm()?`<button class=icb title="${t('setting')}" onclick="S.modal={t:'dash'};render()">${GEAR}</button>`:''}</div></div>
+ <div class=panel>${S.tab=='main'?pMain():S.tab=='device'?pDevice():S.tab=='graph'?pGraph():S.tab=='log'?pLog():pAlerts()}</div>${modal()}`;
+ const e=$('#nameEdit');if(e){e.focus();e.select()}
+ if(S.scr!=null){const g=document.getElementById('gc'+S.scr);S.scr=null;g&&g.scrollIntoView({block:'center'})}
+}
+// ---- lock / login ----
+const clk=()=>{const n=nowD();return z2(n.getHours())+':'+z2(n.getMinutes())};
+function lockHtml(){const l=S.lk,now=Date.now(),lo=l.until>now&&l.mode!='master',al=devs.filter(d=>cls(d)!='ok'),
+ msg=lo?t('tryafter').replace('{s}',Math.ceil((l.until-now)/1000)):l.err?t('wrongpin')+' ('+l.fails+'/5)':t('login');
+ return HD.replace('<div class=hd>','<div class="hd tap" onclick="logoTap()">')+`<div class=lk><div class=lkl><div id=lkclock class=clk>${clk()}</div><div class=dt>${day(0)}</div>
+ <div class=lka>${al.length?al.map(d=>{const k=cls(d);return `<div class=lkrow><span class=st><i style="background:${SC[k]}"></i>${esc(d.name)}</span><span>${k=='warn'?t('level')+' '+level(last(d))+' · ':''}${t(k=='warn'?'al_warn':k=='err'?'st_err':'st_offline')}</span></div>`}).join(''):`<div class=lkrow><span class=st><i style="background:${SC.ok}"></i>${t('allok')}</span></div>`}</div></div>
+ <div class=lkr><button class=seg style="align-self:flex-end" onclick="dash.lang=dash.lang=='ko'?'en':'ko';save();render()">${dash.lang=='ko'?'English':'한국어'}</button>
+ ${l.mode=='master'?`<div class=mst>★ ${t('master')}</div>`:''}<input id=lkid class=lkid type=text autocomplete=off autocapitalize=off placeholder="${t('acc')}" value="${esc(l.id)}" oninput="S.lk.id=this.value" onkeydown="if(event.key=='Enter')this.blur()">
+ <div class=dots>${Array.from({length:6},(_,i)=>`<i class="${i<l.pin.length?'f':''}"></i>`).join('')}</div><div class=msg>${msg}</div>
+ <div class=kp>${['1','2','3','4','5','6','7','8','9','<','0','ok'].map(k=>`<button class=key ${lo?'disabled':''} onclick="lkKey('${k}')">${k=='<'?'⌫':k=='ok'?'OK':k}</button>`).join('')}</div></div></div>`}
+const MASTER_ID='PROXI',MASTER_PIN='111111'; // 프로토타입 임시값 — 실제 구현에서는 코드에 두지 않음
+let tapN=0,tapT=0;function logoTap(){const n=Date.now();tapN=n-tapT>2500?1:tapN+1;tapT=n;if(tapN>=5){tapN=0;S.lk={id:'',pin:'',fails:0,until:0,err:0,mode:'master'};render()}}
+function lock(){S.auth=null;S.uid=null;S.master=false;S.modal=null;S.editing=null;S.lk={id:dash.lastId||'',pin:'',fails:0,until:0,err:0};render()}
+function lkKey(k){const l=S.lk;if(l.until>Date.now()&&l.mode!='master')return;
+ if(k=='<')l.pin=l.pin.slice(0,-1);
+ else if(k=='ok'&&l.mode=='master'){if(l.id.trim().toUpperCase()==MASTER_ID&&l.pin==MASTER_PIN){S.auth='admin';S.uid=MASTER_ID;S.master=true;act=Date.now();S.lk={id:'',pin:'',fails:0,until:0,err:0};S.tab='main'}else{l.pin='';l.err=1;toast(t('wrongpin'))}}
+ else if(k=='ok'){if(l.pin.length<4)return;
+  const a=dash.accts.find(x=>x.id.toUpperCase()==l.id.trim().toUpperCase());
+  if(a&&a.role=='user'&&!dash.userOn){l.pin='';toast(t('userOff'))}
+  else if(a&&l.pin==a.pin){S.auth=a.role;S.uid=a.id;act=Date.now();dash.lastId=a.id;save();S.lk={id:'',pin:'',fails:0,until:0,err:0};S.tab='main'}
+  else{l.fails++;l.err=1;l.pin='';if(l.fails>=5){l.until=Date.now()+30000;l.fails=0;l.err=0}}}
+ else if(l.pin.length<6){l.pin+=k;l.err=0}
+ render()}
+const lvVal=(i,t)=>{const b=devs[i].buf;if(b&&b.length)return b[Math.max(0,b.length-1-(S.live.t-t))];const v=0.4+i*0.06+0.5*Math.sin(2*Math.PI*(dash.freq/1000)*t+i)+0.025*Math.sin(t*7.3+i*3);return {v,it:v/(1.5+i*.2)}};
+const liveRo=()=>{const d=devs[S.live.i];if(d.conn=='offline')return '';const c=lvVal(S.live.i,S.live.t);return `<span>vt <b>${c.v.toFixed(3)}</b></span><span>it <b>${c.it.toFixed(3)}</b></span><span style="color:var(--mut)">${dash.freq} mHz</span>`};
+function liveSvg(){const i=S.live.i,d=devs[i];if(d.conn=='offline')return `<text x="360" y="150" fill="#a9bbdc" text-anchor="middle" font-size="22">${t('st_offline')}</text>`;
+ const N=60,T=S.live.t,pts=Array.from({length:N},(_,k)=>lvVal(i,T-N+1+k));
+ const plot=(arr,y0,h,col,lab)=>{const lo=Math.min(...arr),hi=Math.max(...arr),pd=(hi-lo)*.15||.05,a=lo-pd,b=hi+pd,X=k=>56+640*k/(N-1),Y=v=>y0+h-h*(v-a)/(b-a);
+  return `<text x="64" y="${y0+16}" fill="${col}" font-weight="700" font-size="16">${lab}</text>`+[0,1,2].map(q=>{const v=a+(b-a)*q/2;return `<line x1="56" x2="696" y1="${Y(v)}" y2="${Y(v)}" stroke="#fff" stroke-opacity=".12"/><text x="4" y="${Y(v)+(q==2?14:q==0?-2:4)}">${v.toFixed(2)}</text>`}).join('')+`<polyline fill="none" stroke="${col}" stroke-width="2.4" points="${arr.map((v,k)=>X(k)+','+Y(v)).join(' ')}"/>`};
+ return plot(pts.map(x=>x.v),14,118,'#6fb1ff','vt')+plot(pts.map(x=>x.it),160,118,'#ffd166','it')+`<text x="56" y="296">-${N}s</text><text x="696" y="296" text-anchor="end">0</text>`}
+setInterval(()=>{if(S.modal&&S.modal.t=='live'&&!S.live.pause){S.live.t++;const e=$('#lvsvg');if(e){e.innerHTML=liveSvg();$('#lvro').innerHTML=liveRo()}}},1000);
+function fwUpd(i){if(!S.usb)return toast(t('nofwusb'));cmd(i,'FWUPDATE (USB 파일 · 실제 명령은 펌웨어 확인 필요)');toast(t('fwreq')+' → '+devs[i].id);render()}
+function acPin(i,el){if(/^\d{4,6}$/.test(el.value)){dash.accts[i].pin=el.value;save();toast(t('saved'))}else toast(t('pinrule'));el.value=''}
+function acDel(i){const a=dash.accts[i];if(a.id==S.uid)return toast(t('self'));if(a.role=='admin'&&dash.accts.filter(x=>x.role=='admin').length<2)return toast(t('lastadmin'));dash.accts.splice(i,1);save();toast(t('deleted'));render()}
+function acAdd(){const n=S.nacc,id=n.id.trim();if(!/^[A-Za-z0-9_-]{2,16}$/.test(id))return toast(t('idrule'));if(id.toUpperCase()==MASTER_ID||dash.accts.some(a=>a.id.toUpperCase()==id.toUpperCase()))return toast(t('idexists'));if(!/^\d{4,6}$/.test(n.pin))return toast(t('pinrule'));dash.accts.push({id,role:n.role,pin:n.pin});S.nacc={id:'',role:'user',pin:''};save();toast(t('added'));render()}
+function setTime(){const v=$('#tset').value.trim();if(!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(v))return toast('YYYY-MM-DD HH:MM:SS');const P=new Date(v.replace(' ','T'));if(isNaN(P))return toast('YYYY-MM-DD HH:MM:SS');dash.timeOff=(dash.timeOff||0)+(P-nowD());save();devs.forEach((d,i)=>d.conn!='offline'&&cmd(i,'TIMESYNC'));toast(t('timeset'));render()}
+let act=Date.now();
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>act=Date.now(),true));
+addEventListener('keydown',e=>{if(S.auth==null&&!(document.activeElement&&document.activeElement.id=='lkid')){if(/^\d$/.test(e.key))lkKey(e.key);else if(e.key=='Backspace')lkKey('<');else if(e.key=='Enter')lkKey('ok')}});
+setInterval(()=>{if(S.auth==null){const c=$('#lkclock');c&&(c.textContent=clk());if(S.lk.until)render()}
+ else if(!DEV_SKIP_LOCK&&dash.lockMin&&Date.now()-act>dash.lockMin*60000)lock()},1000);
+const stat=d=>{const s=status(d);return `<span class=st><i class="${s=='meas'?'pulse':''}" style="background:${ST[s]}"></i>${t('st_'+s)}${s=='meas'?' '+d.meas+'/'+dash.cycles:''}</span>`};
+const periodStr=d=>{const u=t(d.pu=='d'?'u_d':'u_h'),a=d.pu=='d'?d.start:'';return t('period')+': '+(dash.lang=='ko'?d.pv+u+'마다':'every '+d.pv+' '+u)+(a?' · '+a:'')};
+const DC=['#6fb1ff','#c792ff','#ffd166','#5eead4','#ff9bb3'];
+function mchart(){const n=30,W=600,H=210,l=44,r=40,tp=8,b=22,ss=devs.map(d=>d.s.slice(-n)),all=ss.flat(),lo=Math.min(...all),hi=Math.max(...all),pad=Math.max((hi-lo)*.15,.05),y0=lo-pad,y1=hi+pad,
+ x=i=>l+(W-l-r)*i/(n-1),y=v=>H-b-(H-tp-b)*(v-y0)/(y1-y0),c=v=>LC[Math.min(level(v),5)-1],
+ grid=dash.th.filter(v=>v>y0&&v<y1).map((v,k)=>`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity="0.25" stroke-dasharray="4 4"/>`).join(''),
+ ticks=[0,1,2,3].map(i=>y0+(y1-y0)*i/3).map(v=>`<text x="2" y="${y(v)+4}">${v.toFixed(2)}</text>`).join(''),
+ lines=ss.map((s,k)=>`<polyline fill="none" stroke="${DC[k]}" stroke-width="2.4" stroke-linejoin="round" points="${s.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`).join(''),
+ ends=ss.map((s,k)=>({k,v:s[n-1],y:y(s[n-1])})).sort((a,b)=>a.y-b.y);let ly=-99;ends.forEach(e=>{e.ly=Math.max(e.y,ly+15);ly=e.ly});
+ dots=ends.map(e=>`<circle cx="${x(n-1)}" cy="${e.y}" r="6.5" fill="${c(e.v)}" stroke="#fff" stroke-width="2"/><text x="${x(n-1)+12}" y="${e.ly+4}" fill="${DC[e.k]}" font-weight="700">${e.k+1}</text>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" font-size="13" fill="#c4d2ee" preserveAspectRatio="xMidYMid meet">${grid}${ticks}${lines}${dots}<text x="${l}" y="${H-5}">${day(n-1).slice(5)}</text><text x="${W-r}" y="${H-5}" text-anchor="end">${day(0).slice(5)}</text></svg>`}
+const go=k=>`onclick="S.tab='${k}';render()"`;
+function pMain(){const cnt=devs.filter(d=>d.conn!='offline').length,al=AL.slice().sort((a,b)=>a.t<b.t?1:-1).slice(0,4),bad=devs.some(d=>cls(d)=='err'||cls(d)=='off');
+ return `<div class=mg>
+ <div class=mc><div class=mh ${go('device')}>${t('device')}<small>›</small></div>${devs.map((d,i)=>{const lv=level(last(d)),w=d.alert&&lv>=d.alert;return `<div class=mr ${go('device')}><div class=ico>${i+1}</div><span class=nn>${esc(d.name)}</span>${stat(d)}<div class=lv style="background:${LC[Math.min(lv,5)-1]}">${w?'⚠ ':''}${t('level')} ${lv}</div></div>`}).join('')}</div>
+ <div class=mc><div class=mh ${go('graph')}>${t('graph')}<small>${t('nolast')} ›</small></div>${mchart()}<div class=lgd>${devs.map((d,i)=>`<span><i style="background:${DC[i]}"></i>${i+1}</span>`).join('')}</div></div>
+ <div class=mc><div class=mh ${go('alerts')}>${t('recent')}<small>›</small></div>${al.map(e=>`<div class=mr ${go('alerts')}><span class=al1>${e.t.slice(5)}</span><span class=st><i style="background:${AC[e.type]}"></i>${esc(devs[e.i].name)}</span><span class=al2>${alMsg(e)}</span></div>`).join('')||`<div class=al1>${t('noal')}</div>`}</div>
+ <div class=mc><div class=mh>${t('ctrl')}<small><span class=st style="display:inline-flex"><i style="background:${bad?SC.warn:SC.ok}"></i>${t('ctrlok')}</span></small></div>
+ <div class=cs><div><span>${t('mods')}</span><b>${cnt}/${devs.length}</b></div><div><span>${t('temp')}</span><b>54 °C</b></div><div><span>${t('disk')}</span><b>38% ${t('used')}</b></div><div><span>${t('uptime')}</span><b>12 ${t('days')}</b></div><div><span>${t('clock')}</span><b>${isoDT()}</b></div><div><span>${t('usbs')}</span><b>${S.usb?t('detected'):t('none')}</b></div><div><span>${t('fw')}</span><b>v23.1</b></div><div><span>${t('meassum')}</span><b>${dash.cycles}${t('cyc')} · ${t('avgof')} ${dash.excl+1}~${dash.cycles}</b></div><div><span>${t('tz')}</span><b>${tzStr()}</b></div><div><span>${t('autolock')}</span><b>${dash.lockMin?dash.lockMin+t('min'):t('never')}</b></div></div>
+ <div class=mcb><span></span><button class="btn ghost" onclick="S.modal={t:'man'};render()">📖 ${t('manual')}</button></div></div></div>`}
+function pDevice(){return `<div class="rg rh"><span></span><span>${t('device')}</span><span>ON/OFF</span><span>${t('status')}</span><span>${t('level')}</span><span>${t('sched')}</span><span>${t('act')}</span><span>${t('setting')}</span></div><div class=dvl>`+devs.map((d,i)=>{const lv=level(last(d)),w=d.alert&&lv>=d.alert;
+ return `<div class="rg row"><div class=ico>${i+1}</div>
+ <div class=nm>${S.editing===i?`<input id=nameEdit value="${esc(d.name)}" onblur="saveName(${i},this.value)" onkeydown="if(event.key=='Enter')this.blur()">`:`<b>${esc(d.name)}</b>${adm()?`<button class=ib title="${t('edit')}" onclick="S.editing=${i};render()">✎</button>`:''}`}<span class=id>${d.id}</span><small class=pd>${periodStr(d)}</small></div>
+ <label class=sw><input type=checkbox ${d.on?'checked':''} ${d.conn=='offline'||!adm()?'disabled':''} onchange="toggle(${i},this.checked)"><span></span></label>
+ ${stat(d)}<div class=lv style="background:${LC[Math.min(lv,5)-1]}">${w?'⚠ ':''}${t('level')} ${lv}</div>
+ <div class=sc2><div><span class=mu>Last</span> ${day(0).slice(5)} ${d.start}</div><div><span class=mu>Next</span> ${d.on?nextT(d):'—'}</div></div>
+ <div class=ac><button class="btn ghost" ${d.conn=='offline'||d.meas!=null||!adm()?'disabled':''} onclick="measNow(${i})">▶ ${t('measnow')}</button>
+ <button class="btn ghost" onclick="S.tab='graph';S.hl=${i};S.scr=${i};render()">${GI}${t('graph')}</button></div>
+ <button class="btn ghost gear" ${adm()?'':'disabled'} title="${t('devset')}" onclick="S.modal={t:'dev',i:${i}};render()">${GEAR}</button></div>`}).join('')+'</div>'}
+function saveName(i,v){if(!adm())return;if(S.editing!==i)return;S.editing=null;if(v.trim()&&v.trim()!=devs[i].name){devs[i].name=v.trim();cmd(i,'NAME:'+devs[i].name)}save();render()}
+function chart(d){const n=S.range,s=d.s.slice(-n),W=560,H=270,l=48,r=34,tp=10,b=24,th=dash.th,
+ lo=Math.min(...s),hi=Math.max(...s),pad=Math.max((hi-lo)*.3,.05),y0=lo-pad,y1=hi+pad,   // 값 범위에 맞춰 세로축 자동 조정
+ x=i=>l+(W-l-r)*i/(n-1),y=v=>H-b-(H-tp-b)*(v-y0)/(y1-y0),c=v=>LC[Math.min(level(v),5)-1],e=[-1e9,...th,1e9],
+ band=e.slice(0,-1).map((a,k)=>{const A=Math.max(a,y0),B=Math.min(e[k+1],y1);return B>A?`<rect x=${l} width=${W-l-r} y=${y(B)} height=${y(A)-y(B)} fill="${LC[k]}" opacity="0.2"/><text x=${W-r+5} y=${(y(A)+y(B))/2+5} fill="${LC[k]}" font-weight="700">L${k+1}</text>`:''}).join(''),
+ grid=th.filter(v=>v>y0&&v<y1).map(v=>`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity="0.3" stroke-dasharray="4 4"/>`).join(''),
+ ticks=[0,1,2,3].map(i=>y0+(y1-y0)*i/3).map(v=>`<text x="2" y="${y(v)+4}">${v.toFixed(2)}</text>`).join(''),
+ seg=s.slice(1).map((v,i)=>`<line x1="${x(i)}" y1="${y(s[i])}" x2="${x(i+1)}" y2="${y(v)}" stroke="${c(v)}" stroke-width="3.5" stroke-linecap="round"/>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" font-size="14" fill="#c4d2ee">${band}${grid}${ticks}${seg}`+(n<=30?s.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${c(v)}"/>`).join(''):'')+
+ `<circle cx="${x(n-1)}" cy="${y(s[n-1])}" r="6" fill="${c(s[n-1])}" stroke="#fff" stroke-width="2"/><text x="${l}" y="${H-5}">${day(n-1).slice(5)}</text><text x="${W-r}" y="${H-5}" text-anchor="end">${day(0).slice(5)}</text></svg>`}
+function pGraph(){
+ return `<div class=bar>${[7,30,90].map(n=>`<button class="seg ${S.range==n?'on':''}" onclick="S.range=${n};render()">${t('d'+n)}</button>`).join('')}</div>
+ <div class=grid>${devs.map((d,i)=>{const lv=level(last(d));
+ return `<div class="gc ${S.hl===i?'hl':''}" id=gc${i}><div class=gh><div class=lvbox style="background:${LC[Math.min(lv,5)-1]}">${t('level').toUpperCase()} <b>${lv}</b></div><div><div class=n>${esc(d.name)}</div>${stat(d)}</div></div>${chart(d)}</div>`}).join('')}</div>`}
+function logRows(){const d=devs[S.logDev],{k,dir}=S.sort;let f=files(d).filter(x=>x.name.toLowerCase().includes(S.filter.toLowerCase()));
+ f.sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*dir);S.vis=f.map(x=>x.name);
+ return f.map(x=>`<tr><td><input type=checkbox ${S.sel.has(x.name)?'checked':''} onchange="selFile('${x.name}',this.checked)"></td><td>${x.name}</td><td>${x.date}</td><td>${(x.size/1024).toFixed(1)} KB</td></tr>`).join('')}
+function pLog(){const ar=k=>S.sort.k==k?(S.sort.dir>0?' ▲':' ▼'):'';
+ return `<div class=logw><div class=dl>${devs.map((d,i)=>`<button class="${S.logDev==i?'on':''}" onclick="S.logDev=${i};S.sel.clear();render()">${esc(d.name)}<small>${d.id}</small></button>`).join('')}</div>
+ <div class=lr><div class=tb><input type=text placeholder="${t('filter')}" value="${esc(S.filter)}" oninput="S.filter=this.value;$('#lrows').innerHTML=logRows()"><button class=btn onclick="usbMove()">${t('usbmove')}</button></div>
+ <div class=sc><table><thead><tr><th style="width:50px"><input type=checkbox onchange="selAll(this.checked)"></th><th onclick="srt('name')">${t('name')}${ar('name')}</th><th onclick="srt('date')">${t('date')}${ar('date')}</th><th onclick="srt('size')">${t('size')}${ar('size')}</th></tr></thead><tbody id=lrows>${logRows()}</tbody></table></div></div></div>`}
+const srt=k=>{S.sort=S.sort.k==k?{k,dir:-S.sort.dir}:{k,dir:1};render()};
+const selFile=(n,c)=>c?S.sel.add(n):S.sel.delete(n), selAll=c=>{S.vis.forEach(n=>selFile(n,c));$('#lrows').innerHTML=logRows()};
+function usbMove(){if(!S.usb)return toast(t('nousb'));if(!S.sel.size)return toast(t('nosel'));toast(S.sel.size+t('copied')+' USB:/'+devs[S.logDev].id+'/');S.sel.clear();$('#lrows').innerHTML=logRows()}
+function pAlerts(){const f=AL.filter(e=>S.alDev<0||e.i==S.alDev).sort((a,b)=>a.t<b.t?1:-1);
+ return `<div class=logw><div class=dl><button class="${S.alDev<0?'on':''}" onclick="S.alDev=-1;render()">${t('all')}</button>${devs.map((d,i)=>`<button class="${S.alDev==i?'on':''}" onclick="S.alDev=${i};render()">${esc(d.name)}<small>${d.id}</small></button>`).join('')}</div>
+ <div class=lr><div class=sc><table><thead><tr><th style="width:190px">${t('time')}</th><th style="width:150px">${t('adev')}</th><th style="width:190px">${t('atype')}</th><th>${t('acontent')}</th></tr></thead><tbody>`+
+ (f.map(e=>`<tr><td>${e.t}</td><td>${esc(devs[e.i].name)}</td><td><span class=st><i style="background:${AC[e.type]}"></i>${t('al_'+e.type)}</span></td><td>${alMsg(e)}</td></tr>`).join('')||`<tr><td colspan=4>${t('noal')}</td></tr>`)+`</tbody></table></div></div></div>`}
+// ---- device commands (firmware v23.1 cmd 토픽 대응) ----
+const cmd=(i,c)=>{window.liveSend&&liveSend(i,c);S.cmds.unshift('proxi/'+devs[i].id+'/cmd ▶ '+c);S.cmds.length=Math.min(S.cmds.length,30)};
+const hhmm=m=>z2(Math.floor(m/60)%24)+z2(m%60);
+const cycSec=()=>1000/(dash.freq||50),totSec=()=>Math.round(dash.cycles*cycSec()),durMin=()=>Math.max(1,Math.ceil(totSec()/60)),durTxt=()=>{const a=totSec(),m=Math.floor(a/60),r=a%60,ko=dash.lang=='ko';return ko?(m?m+'분 ':'')+(r||!m?r+'초':'').trim():(m?m+' min ':'')+(r||!m?r+' s':'')};
+function applySched(i){const d=devs[i],u=durMin();
+ if(d.pu=='h'){cmd(i,'SCHEDEN:0');cmd(i,`TIMERSET:D,${u},${Math.max(0,d.pv*60-u)}`)}
+ else if(d.pv==1){const[h,m]=d.start.split(':').map(Number);cmd(i,'SCHEDEN:1');cmd(i,`SCHED:${hhmm(h*60+m)}=D,${hhmm(h*60+m+u)}=I`)}
+ else cmd(i,`(${d.pv}-day interval: Pi scheduler sends DETECT_START)`)}
+function toggle(i,c){if(!adm())return;devs[i].on=c;save();cmd(i,c?'POWERON':'POWEROFF');render()}
+function nextT(d){const n=nowD(),x=nowD();
+ if(d.pu=='h')x.setHours(n.getHours()+d.pv);else{const[h,m]=d.start.split(':');x.setHours(+h,+m,0,0);if(x<=n)x.setDate(x.getDate()+d.pv)}
+ return z2(x.getMonth()+1)+'-'+z2(x.getDate())+' '+z2(x.getHours())+':'+z2(x.getMinutes())}
+function measNow(i){if(!adm())return;const d=devs[i];if(d.meas!=null||d.conn=='offline')return;cmd(i,'DETECT_START');if(d.hw)return;d.meas=0;render();
+ const tm=setInterval(()=>{d.meas++;
+  if(d.meas>=dash.cycles){clearInterval(tm);const lb=level(last(d)),c=Array.from({length:dash.cycles},()=>last(d)+.015+(Math.random()-.5)*.1).slice(dash.excl),
+   v=+(c.reduce((a,b)=>a+b,0)/c.length).toFixed(3),la=level(v);d.s.push(v);d.s.shift();d.meas=null;cmd(i,'DETECT_STOP');
+   if(la!=lb)addAl(i,'lvl',lb,la);if(d.alert&&la>=d.alert)addAl(i,'warn',la,d.alert);toast(d.name+': '+t('level')+' '+la)}
+  render()},900)}
+// ---- modals ----
+const f=(l,c)=>`<div class=f><span>${l}</span>${c}</div>`;
+const dv=(i,k,v)=>{if(!adm())return;devs[i][k]=v;save();if(['pv','pu','start'].includes(k))applySched(i)};
+function modal(){const m=S.modal;if(!m||(!adm()&&m.t!='man')||((m.t=='svc'||m.t=='live')&&!S.master))return '';let h='';
+ if(m.t=='dev'){const d=devs[m.i],dd=d.pu=='d',g=dd?'':' style="color:#7f93b8"';h=`<h3>${esc(d.name)} — ${t('devset')}</h3>`+
+  f(t('id'),`<span>${d.id}</span>`)+
+  f(t('period'),`<span><input type=number min=1 max=${dd?999:24} style="width:90px" value="${d.pv}" onchange="dv(${m.i},'pv',Math.min(${dd?999:24},Math.max(1,Math.round(+this.value)||1)));render()"> <select style="width:100px" onchange="if(this.value=='h'&&devs[${m.i}].pv>24)devs[${m.i}].pv=24;dv(${m.i},'pu',this.value);render()"><option value=d ${dd?'selected':''}>${t('u_d')}</option><option value=h ${dd?'':'selected'}>${t('u_h')}</option></select></span>`)+
+  f(`<span${g}>${t('start')}</span>`,`<input type=time value="${d.start}" ${dd?'':'disabled'} onchange="dv(${m.i},'start',this.value)">`)+
+  f(t('alert'),`<select onchange="dv(${m.i},'alert',+this.value)"><option value=0>${t('alertoff')}</option>${[2,3,4,5].map(n=>`<option value=${n} ${d.alert==n?'selected':''}>${t('level')} ${n} ${t('alertor')}</option>`).join('')}</select>`)+
+  `<div class=ft><button class=btn onclick="S.modal=null;render()">${t('close')}</button></div>`}
+ if(m.t=='dash'){const g=(l,c)=>`<div class=g><span>${l}</span><div class=gc2>${c}</div></div>`,sh=x=>`<div class=sh>${x}</div>`,tzs=[...new Set([-480,-300,0,60,120,180,330,480,540,600,720,tzMin()])].sort((a,b)=>a-b).map(m=>{const a=Math.abs(m);return `<option value=${m} ${tzMin()==m?'selected':''}>UTC${m<0?'-':'+'}${z2(Math.floor(a/60))}:${z2(a%60)}</option>`}).join('');
+  h=`<h3>${t('dash')}</h3><div class=bd>`+
+  sh(t('sec_gen'))+
+  g(t('lang'),`<select onchange="dash.lang=this.value;save();render()"><option value=ko ${dash.lang=='ko'?'selected':''}>한국어</option><option value=en ${dash.lang=='en'?'selected':''}>English</option></select>`)+
+  g(t('bright'),`<input type=range min=40 max=100 step=5 value="${dash.bright}" oninput="dash.bright=+this.value;applyBr()" onchange="save()">`)+
+  g(t('sound'),`<label class=sw><input type=checkbox ${dash.sound?'checked':''} onchange="dash.sound=this.checked;save()"><span></span></label>`)+
+  sh(t('sec_sec'))+
+  g(t('accts'),`<button class="btn ghost fw" onclick="S.modal={t:'acct'};render()">👤 ${t('view')} (${dash.accts.length})</button>`)+
+  g(t('userlogin'),`<label class=sw><input type=checkbox ${dash.userOn?'checked':''} onchange="dash.userOn=this.checked;save()"><span></span></label>`)+
+  g(t('lockmin'),`<select onchange="dash.lockMin=+this.value;save()">${[0,1,5,10,30].map(m=>`<option value=${m} ${dash.lockMin==m?'selected':''}>${m?m+t('min'):t('never')}</option>`).join('')}</select>`)+
+  sh(t('sec_time'))+
+  g(t('curtime'),`<span class=tv>${isoDT(null,1)}</span>`)+
+  g(t('settime'),`<input type=text id=tset maxlength=19 inputmode=numeric placeholder="YYYY-MM-DD HH:MM:SS" value="${isoDT(null,1)}"><button class=btn onclick="setTime()">${t('apply')}</button>`)+
+  g(t('tz'),`<select onchange="dash.tz=+this.value;save();render()">${tzs}</select>`)+
+  g(t('tsync'),`<button class="btn ghost fw" onclick="devs.forEach((d,i)=>d.conn!='offline'&&cmd(i,'TIMESYNC'));toast('TIMESYNC')">⟳ TIMESYNC</button>`)+
+  sh(t('sec_sys'))+
+  g(t('keep'),`<select onchange="dash.keep=+this.value;save()">${[30,90,180,365,0].map(n=>`<option value=${n} ${dash.keep==n?'selected':''}>${n?n+' '+t('u_d'):t('unlim')}</option>`).join('')}</select>`)+
+  g(t('usbstat'),`<span class=tv>${S.usb?t('detected'):t('none')}</span>`)+
+  g(t('ver'),`<span class=tv>v23.1</span>`)+
+  (S.master?sh(t('sec_master'))+
+  g(t('live'),`<button class="btn ghost fw" onclick="S.live.i=0;S.live.pause=false;S.modal={t:'live'};render()">📈 ${t('open')}</button>`)+
+  g(t('svc'),`<button class="btn ghost fw" onclick="S.modal={t:'svc'};render()">🛠 ${t('open')}</button>`)+
+  g(t('mockusb'),`<label class=sw><input type=checkbox ${S.usb?'checked':''} onchange="S.usb=this.checked;render()"><span></span></label>`):'')+
+  `</div><div class=ft><button class=btn onclick="S.modal=null;render()">${t('close')}</button></div>`}
+ if(m.t=='live')h=`<h3>${t('live')}</h3><div class=note style="margin:-6px 0 8px">${t('livenote')}</div><div class=lvb>${devs.map((d,i)=>`<button class="seg ${S.live.i==i?'on':''}" onclick="S.live.i=${i};render()">${i+1} · ${esc(d.name)}</button>`).join('')}</div><div id=lvro class=lvro>${liveRo()}</div><svg id=lvsvg viewBox="0 0 720 300" font-size="13" fill="#c4d2ee" style="width:100%;background:var(--in);border-radius:10px">${liveSvg()}</svg><div class=ft><button class="btn ghost" onclick="S.live.pause=!S.live.pause;render()">${S.live.pause?'▶ '+t('resume'):'⏸ '+t('pause')}</button><button class=btn onclick="S.modal={t:'dash'};render()">${t('close')}</button></div>`;
+ if(m.t=='acct'){const n=S.nacc,ci='style="width:130px;min-height:40px;background:var(--in);border:1px solid var(--line);border-radius:6px;padding:0 8px"';h=`<h3>${t('acctlist')} (${dash.accts.length})</h3><table><tr><th>ID</th><th>${t('role')}</th><th>${t('pinchg')}</th><th></th></tr>`+dash.accts.map((a,i)=>`<tr><td><b>${esc(a.id)}</b>${a.id==S.uid?' ●':''}</td><td>${a.role.toUpperCase()}</td><td><input type=password maxlength=6 inputmode=numeric placeholder="${t('pinrule')}" ${ci} onchange="acPin(${i},this)"></td><td><button class="btn ghost" style="min-height:40px;padding:0 12px" onclick="acDel(${i})">${t('del')}</button></td></tr>`).join('')+`</table><h3 style="margin-top:16px">${t('add')}</h3>`+f(t('newid'),`<input type=text maxlength=16 value="${esc(n.id)}" oninput="S.nacc.id=this.value">`)+f(t('role'),`<select onchange="S.nacc.role=this.value"><option value=user ${n.role=='user'?'selected':''}>USER</option><option value=admin ${n.role=='admin'?'selected':''}>ADMIN</option></select>`)+f(t('newpin')+' ('+t('pinrule')+')',`<input type=password maxlength=6 inputmode=numeric value="${esc(n.pin)}" oninput="S.nacc.pin=this.value">`)+`<div class=ft><button class="btn ghost" onclick="S.modal={t:'dash'};render()">${t('close')}</button><button class=btn onclick="acAdd()">＋ ${t('add')}</button></div>`}
+ if(m.t=='man')h=`<div class=man><h3>${t('manual')}</h3>`+[1,2,3,4].map(n=>`<h4>${t('m'+n+'t')}</h4><p>${t('m'+n)}</p>`).join('')+`</div><div class=ft><button class=btn onclick="S.modal=null;render()">${t('close')}</button></div>`;
+ if(m.t=='pin')h=`<h3>${t('svc')}</h3>`+f(t('pinq'),`<input type=password id=pin inputmode=numeric maxlength=8 onkeydown="if(event.key=='Enter')chkPin()">`)+`<div class=note>prototype PIN: 0000</div><div class=ft><button class="btn ghost" onclick="S.modal=null;render()">${t('close')}</button><button class=btn onclick="chkPin()">OK</button></div>`;
+ if(m.t=='svc')h=`<h3>${t('svc')}</h3><div class=note style="margin:-8px 0 8px">${t('svcnote')}</div>`+
+  f(t('cycles'),`<input type=number min=1 max=20 value="${dash.cycles}" onchange="dash.cycles=+this.value;save();render()">`)+
+  f(t('excl'),`<input type=number min=0 max=10 value="${dash.excl}" onchange="dash.excl=+this.value;save();render()">`)+
+  f(t('avg'),`<span>${dash.excl+1} – ${dash.cycles}</span>`)+
+  f(t('cycsec'),`<span><input type=number min=1 max=1000 style="width:110px" value="${dash.freq}" onchange="dash.freq=Math.max(1,+this.value||50);save();render()"> <span class=tv>→ 1${t('cyc').trim()||''} = ${+cycSec().toFixed(1)}${dash.lang=='ko'?'초':' s'}</span></span>`)+
+  f(t('dur'),`<span>${durTxt()} <span class=tv>(${dash.cycles} × ${+cycSec().toFixed(1)}${dash.lang=='ko'?'초':' s'})</span></span>`)+
+  f(t('th'),`<span>${dash.th.map((v,i)=>`<input type=number step=0.05 style="width:78px;min-height:40px" value="${v}" onchange="dash.th[${i}]=+this.value;save();render()">`).join(' ')}</span>`)+
+  `<table style="margin-top:12px"><tr><th>${t('device')}</th><th>${t('ver')}</th><th></th><th>IP</th><th></th></tr>`+
+  devs.map((d,i)=>`<tr><td>${d.id}</td><td>${d.conn=='offline'?'—':'v23.1'}</td><td><button class="btn ghost" style="min-height:40px;padding:0 12px" ${d.conn=='offline'?'disabled':''} onclick="fwUpd(${i})">${t('fwupd')}</button></td><td>192.168.4.${10+i}</td><td><button class="btn ghost" style="min-height:40px" onclick="cmd(${i},'REBOOT');toast('REBOOT → '+devs[${i}].id);render()">${t('reboot')}</button></td></tr>`).join('')+`</table>`+
+  `<div class=note style="margin-top:12px"><b>${t('cmds')}</b></div><pre style="background:var(--in);padding:8px;border-radius:8px;font-size:13px;min-height:70px;max-height:130px;overflow:auto;margin:4px 0">${S.cmds.length?esc(S.cmds.slice(0,12).join('\n')):'—'}</pre>`+
+  `<div class=ft><button class=btn onclick="S.modal=null;render()">${t('close')}</button></div>`;
+ return `<div class=ov onclick="if(event.target==this){S.modal=null;render()}"><div class="md ${m.t=='dash'?'dm':m.t=='svc'||m.t=='man'||m.t=='acct'||m.t=='live'?'w':''}">${h}</div></div>`}
+function chkPin(){if($('#pin').value=='0000'){S.modal={t:'svc'};render()}else toast(t('wrong'))}
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+function fit(){$('#frame').style.transform='translate(-50%,-50%) scale('+Math.min((innerWidth-32)/1280,(innerHeight-32)/720,1.6)+')'}
+addEventListener('resize',fit);fit();
+render();
+</script><script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script><script src="live.js"></script></body></html>
