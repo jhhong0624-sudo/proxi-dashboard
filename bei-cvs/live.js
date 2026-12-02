@@ -49,7 +49,9 @@
  let nMsg=0,lastErr='';
  function onMsg(topic,buf){nMsg++;try{onMsg0(topic,buf)}catch(e){lastErr=e.message;console.error(e)}}
  function onMsg0(topic,buf){let j;try{j=JSON.parse(buf.toString().replace(/:\s*-?(nan|inf|infinity)\b/gi,':null'))}catch(e){return}
-  const hw=topic.split('/')[1],i=idx(hw);if(i<0)return;
+  const hw=topic.split('/')[1];
+  if(topic.endsWith('/status')&&!devs.some(x=>x.hw==hw))return;   // 브로커에 남은(retain) 옛 기기 상태는 무시 — data가 실제로 오는 기기만 목록에 추가
+  const i=idx(hw);if(i<0)return;
   const d=devs[i],name=j.name||d.name;
   if(topic.endsWith('/status')){upd(i,{name,conn:j.online?'ok':'offline'});return}
   d.buf.push({v:j.vt,it:j.it});if(d.buf.length>120)d.buf.shift();
