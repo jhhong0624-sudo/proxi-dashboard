@@ -282,7 +282,7 @@ function pAlerts(){const f=AL.filter(e=>S.alDev<0||e.i==S.alDev).sort((a,b)=>a.t
 const cmd=(i,c)=>{window.liveSend&&liveSend(i,c);S.cmds.unshift('proxi/'+devs[i].id+'/cmd ▶ '+c);S.cmds.length=Math.min(S.cmds.length,30)};
 const hhmm=m=>z2(Math.floor(m/60)%24)+z2(m%60);
 const cycSec=()=>1000/(dash.freq||50),totSec=()=>Math.round(dash.cycles*cycSec()),durMin=()=>Math.max(1,Math.ceil(totSec()/60)),durTxt=()=>{const a=totSec(),m=Math.floor(a/60),r=a%60,ko=dash.lang=='ko';return ko?(m?m+'분 ':'')+(r||!m?r+'초':'').trim():(m?m+' min ':'')+(r||!m?r+' s':'')};
-function applySched(i){const d=devs[i],u=durMin();
+function applySched(i){const d=devs[i],u=durMin();if(window.liveCfg)return liveCfg(i);
  if(d.pu=='h'){cmd(i,'SCHEDEN:0');cmd(i,`TIMERSET:D,${u},${Math.max(0,d.pv*60-u)}`)}
  else if(d.pv==1){const[h,m]=d.start.split(':').map(Number);cmd(i,'SCHEDEN:1');cmd(i,`SCHED:${hhmm(h*60+m)}=D,${hhmm(h*60+m+u)}=I`)}
  else cmd(i,`(${d.pv}-day interval: Pi scheduler sends DETECT_START)`)}
@@ -351,4 +351,4 @@ let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on
 function fit(){$('#frame').style.transform='translate(-50%,-50%) scale('+Math.min((innerWidth-32)/1280,(innerHeight-32)/720,1.6)+')'}
 addEventListener('resize',fit);fit();
 render();
-</script><script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script><script src="live.js?v=3"></script></body></html>
+</script><script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script><script src="live.js?v=4"></script></body></html>

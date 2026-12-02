@@ -4,7 +4,7 @@
 // ponytail: 클라우드 브로커·인터넷 의존(개발 단계). 현장은 로컬 Mosquitto(Pi)로 host만 교체. Level 경계는 임시 th.
 (function(){
  const KEY='beicvs_mqtt', OFFMS=15000, MAXDEV=5,
-  SEND=/^(POWERON|POWEROFF|DETECT_START|DETECT_STOP|REBOOT|SCHEDEN:|SCHED:|TIMERSET:|NAME:|SETTIME:)/;
+  SEND=/^(DETECT_START|DETECT_STOP|REBOOT|NAME:)/;   // 펌웨어 MQTT 명령: DETECT_START/STOP, NAME:, CFG:, WIFI:, OTA:, REBOOT
  let cli=null, cfg={}; try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  devs.length=0; AL.length=0;   // 목업 제거 — 연결된 기기만
  window.noDev=()=>'<div class=al1 style="padding:60px 0;text-align:center">'+(dash.lang=='ko'?'연결된 기기가 없습니다 (아래 LIVE에서 연결)':'No device connected')+'</div>';
@@ -28,8 +28,8 @@
 
  // 사이클별 최댓값 → 1·2번 제외 평균(Vpeak) → 이력 저장·Level 변화 알림
  function finish(i){const d=devs[i],r=d.run;d.run=null;
-  const pk=r.pk.slice(0,dash.cycles);
-  if(r.partial||pk.length<dash.cycles||pk.some(v=>v==null))return;   // 중간에 시작/중단/끊김 → 버림
+  const cy=d.cyc||dash.cycles,pk=r.pk.slice(0,cy);
+  if(r.partial||pk.length<cy||pk.some(v=>v==null))return;   // 중간에 시작/중단/끊김 → 버림
   const c=pk.slice(dash.excl),v=+(c.reduce((a,b)=>a+b,0)/c.length).toFixed(3),lb=last(d);
   d.s.push(v);if(d.s.length>90)d.s.shift();d.lastm=isoDT();
   try{localStorage.setItem(HK(d.hw),JSON.stringify(d.s))}catch(e){}
@@ -41,7 +41,7 @@
    if(!d.run)d.run={t0:now,pk:[],partial:!d.had};
    const c=Math.floor((now-d.run.t0)/1000*dash.freq/1000);
    d.run.pk[c]=Math.max(d.run.pk[c]==null?-1e9:d.run.pk[c],j.vt);
-   return Math.min(c,dash.cycles)}
+   return Math.min(c,d.cyc||dash.cycles)}
   if(d.run)finish(i);
   return j.mode=='TRANSITION'?0:null}
 
@@ -51,12 +51,17 @@
   if(topic.endsWith('/status')){upd(i,{name,conn:j.online?'ok':'offline'});return}
   d.buf.push({v:j.vt,it:j.it});if(d.buf.length>120)d.buf.shift();
   const meas=track(i,j);d.had=true;
-  const p={name,conn:'ok',on:!j.poweroff,meas,err:false,fwv:j.fw,ip:j.ip};
-  if(j.sched_en==1){p.pu='d';p.pv=1;const m=/(\d{2})(\d{2})=D/.exec(j.sched||'');if(m)p.start=m[1]+':'+m[2]}
-  else if(j.sched_en==0&&(j.timer_on||j.timer_off)){p.pu='h';p.pv=Math.max(1,Math.round((j.timer_on+j.timer_off)/60))}
+  const p={name,conn:'ok',on:j.auto==1,meas,err:false,fwv:j.fw,ip:j.ip};   // on = 자동(예약) 측정 사용 여부
+  if(j.unit!=null){p.pu=j.unit==0?'d':'h';p.pv=j.per;p.start=j.start;p.cyc=j.cycles}
   upd(i,p)}
 
- window.liveSend=(i,c)=>{const d=devs[i];if(!cli||!cli.connected||!d||!d.hw||!SEND.test(c))return;cli.publish('proxi/'+d.hw+'/cmd',c)};
+ const pub=(d,c)=>{if(cli&&cli.connected)cli.publish('proxi/'+d.hw+'/cmd',c)};
+ // 예약 설정은 펌웨어의 CFG:<예약 0/1>,<단위 0=일/1=시간>,<주기>,<시작 HHMM>,<사이클 수>
+ window.liveCfg=i=>{const d=devs[i];if(!d||!d.hw)return;const h=(d.start||'06:00').replace(':','');
+  pub(d,'CFG:'+(d.on?1:0)+','+(d.pu=='d'?0:1)+','+d.pv+','+h+','+(d.cyc||dash.cycles))};
+ window.liveSend=(i,c)=>{const d=devs[i];if(!d||!d.hw)return;
+  if(c=='POWERON'||c=='POWEROFF')return liveCfg(i);   // UI의 ON/OFF = 예약 측정 사용 여부
+  if(SEND.test(c))pub(d,c)};
  setInterval(()=>{let ch=0;devs.forEach((d,i)=>{if(d.conn=='ok'&&Date.now()-d.seen>OFFMS){d.conn='offline';d.run=null;d.meas=null;addAl(i,'off');ch=1}});if(ch&&idle())render()},3000);
  $$('lc').onclick=()=>{
   cfg={h:$$('lh').value.trim(),u:$$('lu').value,p:$$('lp').value};
