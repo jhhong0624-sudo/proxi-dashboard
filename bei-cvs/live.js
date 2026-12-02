@@ -5,6 +5,7 @@
 (function(){
  const KEY='beicvs_mqtt', OFFMS=15000, MAXDEV=5,
   SEND=/^(DETECT_START|DETECT_STOP|REBOOT|NAME:)/;   // 펌웨어 MQTT 명령: DETECT_START/STOP, NAME:, CFG:, WIFI:, OTA:, REBOOT
+ // 접속 정보는 코드에 넣지 않음: LIVE 상자에 한 번 입력하면 이 PC 브라우저에 기억되고, 이후 열 때 자동 접속.
  let cli=null, cfg={}; try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  devs.length=0; AL.length=0;   // 목업 제거 — 연결된 기기만
  window.noDev=()=>'<div class=al1 style="padding:60px 0;text-align:center">'+(dash.lang=='ko'?'연결된 기기가 없습니다 (아래 LIVE에서 연결)':'No device connected')+'</div>';
@@ -72,9 +73,10 @@ setInterval(()=>{if(cli&&cli.connected)st('연결됨 · 수신 '+nMsg+'건 · �
   if(cli)cli.end(true);
   st('연결 중…');
   const url=/^wss?:\/\//i.test(cfg.h)?cfg.h:'wss://'+cfg.h.replace(/[:\/].*$/,'')+':8884/mqtt';
-  cli=mqtt.connect(url,{username:cfg.u,password:cfg.p,clientId:'beicvs-ui-'+Math.random().toString(16).slice(2,8),reconnectPeriod:5000});
+  cli=mqtt.connect(url,{username:cfg.u,password:cfg.p,clientId:'beicvs-ui-'+Math.random().toString(16).slice(2,8),reconnectPeriod:5000,keepalive:15});
   cli.on('connect',()=>{st('연결됨 (모듈 대기)');nMsg=0;cli.subscribe(['proxi/+/data','proxi/+/status'])});
   cli.on('close',()=>st('끊김/재시도'));
   cli.on('error',e=>st('오류: '+e.message));
   cli.on('message',onMsg)};
+ if(cfg.h&&cfg.u)$$('lc').onclick();   // 저장된 접속 정보가 있으면 열 때 자동 접속
 })();
