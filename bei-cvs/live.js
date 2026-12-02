@@ -78,5 +78,11 @@ setInterval(()=>{if(cli&&cli.connected)st('연결됨 · 수신 '+nMsg+'건 · �
   cli.on('close',()=>st('끊김/재시도'));
   cli.on('error',e=>st('오류: '+e.message));
   cli.on('message',onMsg)};
- if(cfg.h&&cfg.u)$$('lc').onclick();   // 저장된 접속 정보가 있으면 열 때 자동 접속
+ // 자동 접속: 같은 사이트의 기존 대시보드(../index.html)가 쓰는 접속 정보를 읽어 그대로 사용(이 파일에는 접속 정보를 넣지 않음).
+ // 읽을 수 없으면(예: 파일로 직접 열기) 이 PC에 저장된 값, 그것도 없으면 LIVE 상자에 입력.
+ const auto=()=>{if(cfg.h&&cfg.u)$$('lc').onclick()};
+ fetch('../index.html',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+  const m=/MQTT_WS\s*=\s*'([^']+)'/.exec(t),u=/MQTT_USER\s*=\s*'([^']*)'/.exec(t),p=/MQTT_PASS\s*=\s*'([^']*)'/.exec(t);
+  if(!(m&&u&&p))return Promise.reject();
+  $$('lh').value=m[1];$$('lu').value=u[1];$$('lp').value=p[1];$$('lc').onclick()}).catch(auto);
 })();
