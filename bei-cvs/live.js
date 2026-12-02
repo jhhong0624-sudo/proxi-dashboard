@@ -11,7 +11,7 @@
  render();
  const box=document.createElement('div');
  box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;background:#12203c;color:#dbe6ff;font:12px sans-serif;padding:8px;border-radius:8px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:620px';
- box.innerHTML='<b>LIVE</b><input id=lh placeholder="xxxx.s1.eu.hivemq.cloud" size=30><input id=lu placeholder=user size=10><input id=lp type=password placeholder=password size=10><button id=lc>Connect</button><span id=ls>끊김</span>';
+ box.innerHTML='<b>LIVE</b><input id=lh placeholder="호스트 또는 wss://…:8884/mqtt" size=34><input id=lu placeholder=user size=10><input id=lp type=password placeholder=password size=10><button id=lc>Connect</button><span id=ls>끊김</span>';
  document.body.appendChild(box);
  const $$=id=>box.querySelector('#'+id), st=m=>$$('ls').textContent=m;
  $$('lh').value=cfg.h||'';$$('lu').value=cfg.u||'';$$('lp').value=cfg.p||'';
@@ -45,7 +45,9 @@
   if(d.run)finish(i);
   return j.mode=='TRANSITION'?0:null}
 
- function onMsg(topic,buf){let j;try{j=JSON.parse(buf.toString().replace(/:\s*-?(nan|inf|infinity)\b/gi,':null'))}catch(e){return}
+ let nMsg=0,lastErr='';
+ function onMsg(topic,buf){nMsg++;try{onMsg0(topic,buf)}catch(e){lastErr=e.message;console.error(e)}}
+ function onMsg0(topic,buf){let j;try{j=JSON.parse(buf.toString().replace(/:\s*-?(nan|inf|infinity)\b/gi,':null'))}catch(e){return}
   const hw=topic.split('/')[1],i=idx(hw);if(i<0)return;
   const d=devs[i],name=j.name||d.name;
   if(topic.endsWith('/status')){upd(i,{name,conn:j.online?'ok':'offline'});return}
@@ -59,6 +61,7 @@
  // 예약 설정은 펌웨어의 CFG:<예약 0/1>,<단위 0=일/1=시간>,<주기>,<시작 HHMM>,<사이클 수>
  window.liveCfg=i=>{const d=devs[i];if(!d||!d.hw)return;const h=(d.start||'06:00').replace(':','');
   pub(d,'CFG:'+(d.on?1:0)+','+(d.pu=='d'?0:1)+','+d.pv+','+h+','+(d.cyc||dash.cycles))};
+setInterval(()=>{if(cli&&cli.connected)st('연결됨 · 수신 '+nMsg+'건 · 기기 '+devs.length+'대'+(lastErr?' · 오류: '+lastErr:''))},2000);
  window.liveSend=(i,c)=>{const d=devs[i];if(!d||!d.hw)return;
   if(c=='POWERON'||c=='POWEROFF')return liveCfg(i);   // UI의 ON/OFF = 예약 측정 사용 여부
   if(SEND.test(c))pub(d,c)};
@@ -68,8 +71,9 @@
   try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}
   if(cli)cli.end(true);
   st('연결 중…');
-  cli=mqtt.connect('wss://'+cfg.h+':8884/mqtt',{username:cfg.u,password:cfg.p,clientId:'beicvs-ui-'+Math.random().toString(16).slice(2,8),reconnectPeriod:5000});
-  cli.on('connect',()=>{st('연결됨 (모듈 대기)');cli.subscribe(['proxi/+/data','proxi/+/status'])});
+  const url=/^wss?:\/\//i.test(cfg.h)?cfg.h:'wss://'+cfg.h.replace(/[:\/].*$/,'')+':8884/mqtt';
+  cli=mqtt.connect(url,{username:cfg.u,password:cfg.p,clientId:'beicvs-ui-'+Math.random().toString(16).slice(2,8),reconnectPeriod:5000});
+  cli.on('connect',()=>{st('연결됨 (모듈 대기)');nMsg=0;cli.subscribe(['proxi/+/data','proxi/+/status'])});
   cli.on('close',()=>st('끊김/재시도'));
   cli.on('error',e=>st('오류: '+e.message));
   cli.on('message',onMsg)};
